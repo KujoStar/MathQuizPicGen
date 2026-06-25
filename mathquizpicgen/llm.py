@@ -9,6 +9,7 @@ from typing import Any
 
 import requests
 
+from .dsl.schema import DslDiagram
 from .schemas import DiagramSpec
 
 
@@ -126,6 +127,30 @@ class DeepSeekClient:
             return None
         return DiagramSpec.from_dict(parsed)
 
+    def text_to_dsl(self, problem_text: str) -> DslDiagram | None:
+        if not problem_text.strip():
+            return None
+        payload = {
+            "model": self.text_model,
+            "temperature": 0.1,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You convert elementary math word problems into concise diagram DSL JSON.",
+                },
+                {"role": "user", "content": _DSL_PROMPT.replace("{problem_text}", problem_text.strip())},
+            ],
+        }
+        data = self._post_chat(payload)
+        content = data["choices"][0]["message"]["content"]
+        parsed = _extract_json(content)
+        if not parsed:
+            return None
+        diagram = DslDiagram.from_dict(parsed)
+        diagram.source = "llm"
+        return diagram if diagram.entities else None
+
 
 def _extract_json(text: str) -> dict[str, Any] | None:
     try:
@@ -167,4 +192,35 @@ Return only JSON with this schema:
 Use a white background and simple textbook-style geometry. Put labels and known values
 near the shapes but offset them outside edges, not directly on top of lines. Prefer
 coordinates between 40 and width-40 / height-40.
+"""
+
+
+_DSL_PROMPT = """Given an elementary math question, produce high-level diagram DSL JSON.
+
+Problem:
+{problem_text}
+
+Return only JSON with this schema:
+{
+  "intent": "draw_rectangle | cut_rectangle_into_squares | draw_triangle | draw_circle | draw_number_line | draw_fraction_bar | draw_clock",
+  "entities": [
+    {"id": "R", "kind": "rectangle", "attrs": {"length": 4.2, "width": 2.4, "unit": "cm"}}
+  ],
+  "measurements": [
+    {"kind": "side", "target": "AB", "value": 5, "unit": ""},
+    {"kind": "area", "target": "ABC", "value": 10, "unit": ""},
+    {"kind": "unknown_side", "target": "BC", "value": null, "unit": ""}
+  ],
+  "operations": [
+    {"kind": "cut_into_squares", "target": "R", "params": {"side": 1, "unit": "cm"}}
+  ],
+  "display": ["grid", "remainders", "count", "dimensions"]
+}
+
+Use DSL semantics, not pixel coordinates. For cutting a rectangle into full equal
+squares, express the operation as cut_into_squares and keep the original rectangle
+dimensions and square side. For geometry, put each numeric fact into measurements
+with its semantic kind, such as side, angle, area, perimeter, radius, diameter, or
+unknown_side. Never put area or perimeter values into side labels. Do not calculate
+drawing coordinates.
 """
