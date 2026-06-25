@@ -1,0 +1,48 @@
+# Secrets and local credentials
+apikey.txt
+.env
+.env.*
+*.key
+*.pem
+
+# Local input images and ad-hoc user files
+/image*.png
+/image*.jpg
+/image*.jpeg
+/quiz*.png
+/quiz*.jpg
+/quiz*.jpeg
+/question*.png
+/question*.jpg
+/question*.jpeg
+
+# Runtime outputs
+outputs/
+
+# Python caches and test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Build/package artifacts
+build/
+dist/
+*.egg-info/
+
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
